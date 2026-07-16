@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADI Correo — Terminal de transmisiones</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --adi-rojo:#C81E30;
+    --adi-rojo-osc:#96121F;
+    --adi-rojo-suave:#FDE8EB;
+    --tinta:#12181D;
+    --tinta-2:#1D262E;
+    --superficie:#FFFFFF;
+    --fondo:#F1F3F4;
+    --borde:#DADCE0;
+    --texto:#1F2328;
+    --texto-2:#5B636B;
+    --ok:#1E7B45;
+    --radio:12px;
+    --sombra:0 1px 2px rgba(18,24,29,.10), 0 4px 14px rgba(18,24,29,.08);
+    --fuente:'Atkinson Hyperlegible','Atkinson Hyperlegible Next',system-ui,-apple-system,'Segoe UI',sans-serif;
+    --fuente-display:'Orbitron',var(--fuente);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:var(--fuente);
+    font-size:15px;
+    line-height:1.55;
+    color:var(--texto);
+    background:var(--fondo);
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer;}
+  :focus-visible{outline:3px solid var(--adi-rojo);outline-offset:2px;border-radius:4px;}
+
+  /* ===== Barra superior ===== */
+  .barra{
+    display:flex;align-items:center;gap:14px;
+    height:64px;padding:0 14px;
+    background:var(--tinta);
+    color:#EEF2F5;
+    position:sticky;top:0;z-index:40;
+  }
+  .marca{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+  .marca-txt{display:flex;flex-direction:column;line-height:1.05;}
+  .marca-txt b{
+    font-family:var(--fuente-display);
+    font-weight:800;letter-spacing:.14em;font-size:17px;
+  }
+  .marca-txt span{font-size:10px;letter-spacing:.22em;color:#93A1AC;text-transform:uppercase;}
+  .buscador{
+    flex:1;max-width:660px;
+    display:flex;align-items:center;gap:10px;
+    background:var(--tinta-2);
+    border:1px solid #2E3A44;
+    border-radius:999px;
+    padding:0 16px;height:44px;
+  }
+  .buscador:focus-within{border-color:var(--adi-rojo);background:#232E37;}
+  .buscador input{
+    flex:1;background:none;border:0;outline:none;
+    font-family:inherit;font-size:15px;color:#EEF2F5;
+  }
+  .buscador input::placeholder{color:#8B98A3;}
+  .agente{
+    margin-left:auto;display:flex;align-items:center;gap:10px;flex-shrink:0;
+  }
+  .agente-datos{text-align:right;line-height:1.2;}
+  .agente-datos b{font-size:13px;display:block;}
+  .agente-datos span{font-size:11px;color:#93A1AC;}
+  .avatar{
+    width:38px;height:38px;border-radius:50%;
+    background:var(--adi-rojo);border:2px solid #EEF2F5;
+    display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff;
+  }
+  .menu-btn{display:none;background:none;border:0;padding:8px;border-radius:50%;color:#EEF2F5;}
+  .menu-btn:hover{background:var(--tinta-2);}
+
+  /* ===== Estructura ===== */
+  .app{display:flex;height:calc(100vh - 64px);min-height:520px;}
+
+  /* ===== Panel lateral ===== */
+  .lateral{
+    width:238px;flex-shrink:0;padding:12px 8px;
+    display:flex;flex-direction:column;gap:6px;overflow-y:auto;
+  }
+  .redactar{
+    display:flex;align-items:center;gap:12px;
+    background:var(--adi-rojo);color:#fff;border:0;
+    border-radius:999px;padding:14px 24px 14px 18px;
+    font-weight:700;box-shadow:var(--sombra);margin-bottom:10px;
+    align-self:flex-start;
+  }
+  .redactar:hover{background:var(--adi-rojo-osc);}
+  .carpeta{
+    display:flex;align-items:center;gap:16px;
+    width:100%;background:none;border:0;text-align:left;
+    padding:8px 12px;border-radius:0 999px 999px 0;
+    color:var(--texto);font-size:14px;
+  }
+  .carpeta:hover{background:#E6E9EB;}
+  .carpeta[aria-current="true"]{background:var(--adi-rojo-suave);font-weight:700;color:var(--adi-rojo-osc);}
+  .carpeta .cuenta{margin-left:auto;font-size:12px;font-weight:700;}
+  .nota-lateral{
+    margin-top:auto;padding:12px;font-size:12px;color:var(--texto-2);
+    border-top:1px solid var(--borde);
+  }
+  .nota-lateral b{color:var(--adi-rojo-osc);}
+
+  /* ===== Panel principal ===== */
+  .principal{
+    flex:1;background:var(--superficie);
+    border-radius:var(--radio) 0 0 0;
+    margin:0 8px 8px 0;border:1px solid var(--borde);
+    overflow:hidden;display:flex;flex-direction:column;min-width:0;
+  }
+  .principal-cab{
+    display:flex;align-items:center;gap:8px;
+    padding:8px 14px;border-bottom:1px solid var(--borde);min-height:52px;
+  }
+  .titulo-carpeta{font-weight:700;font-size:15px;}
+  .contador{margin-left:auto;font-size:12px;color:var(--texto-2);}
+  .icon-btn{
+    background:none;border:0;padding:8px;border-radius:50%;
+    color:var(--texto-2);display:grid;place-items:center;
+  }
+  .icon-btn:hover{background:#EDF0F2;color:var(--texto);}
+
+  /* Lista */
+  .lista{overflow-y:auto;flex:1;}
+  .fila{
+    display:flex;align-items:center;gap:12px;
+    padding:10px 14px;border-bottom:1px solid #EDEFF1;
+    cursor:pointer;background:var(--superficie);
+  }
+  .fila:hover{box-shadow:inset 0 0 0 999px rgba(0,0,0,.02);}
+  .fila.no-leido{background:#FFFFFF;}
+  .fila.no-leido .remitente,.fila.no-leido .asunto{font-weight:700;color:var(--texto);}
+  .fila.leido{background:#F7F8F9;}
+  .fila.leido .remitente,.fila.leido .asunto{color:var(--texto-2);}
+  .estrella{background:none;border:0;padding:2px;color:#B9BFC5;line-height:0;flex-shrink:0;}
+  .estrella[aria-pressed="true"]{color:#E8A317;}
+  .remitente{width:170px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;}
+  .fila-texto{flex:1;min-width:0;display:flex;gap:8px;overflow:hidden;}
+  .asunto{white-space:nowrap;flex-shrink:0;max-width:52%;overflow:hidden;text-overflow:ellipsis;font-size:14px;}
+  .fragmento{color:var(--texto-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;}
+  .fragmento::before{content:"— ";}
+  .fila-meta{display:flex;align-items:center;gap:10px;flex-shrink:0;color:var(--texto-2);}
+  .fecha{font-size:12px;min-width:64px;text-align:right;}
+  .etiqueta{
+    font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+    padding:2px 8px;border-radius:999px;flex-shrink:0;
+    background:var(--adi-rojo-suave);color:var(--adi-rojo-osc);
+  }
+  .etiqueta.alerta{background:#FFF3E0;color:#9A5A00;}
+  .vacio{padding:56px 24px;text-align:center;color:var(--texto-2);}
+  .vacio b{display:block;color:var(--texto);margin-bottom:6px;font-size:16px;}
+
+  /* Lectura */
+  .lectura{overflow-y:auto;flex:1;padding:18px 24px 40px;}
+  .lectura h1{font-size:22px;font-weight:700;margin:8px 0 18px;line-height:1.3;}
+  .lectura-cab{display:flex;gap:14px;align-items:flex-start;}
+  .avatar-l{
+    width:42px;height:42px;border-radius:50%;flex-shrink:0;
+    display:grid;place-items:center;color:#fff;font-weight:700;background:var(--tinta);
+  }
+  .lectura-de b{font-size:14px;}
+  .lectura-de span{font-size:13px;color:var(--texto-2);}
+  .lectura-fecha{margin-left:auto;font-size:12px;color:var(--texto-2);white-space:nowrap;}
+  .cuerpo{margin:18px 0 24px;max-width:70ch;}
+  .cuerpo p{margin:0 0 14px;}
+  .adjuntos-lectura{border-top:1px solid var(--borde);padding-top:16px;}
+  .adjuntos-lectura h2{font-size:13px;font-weight:700;color:var(--texto-2);margin:0 0 10px;text-transform:uppercase;letter-spacing:.06em;}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;}
+  .chip{
+    display:flex;align-items:center;gap:10px;
+    border:1px solid var(--borde);border-radius:8px;
+    padding:8px 12px;background:#FBFBFC;font-size:13px;max-width:280px;
+  }
+  .chip .ext{
+    width:30px;height:30px;border-radius:6px;flex-shrink:0;
+    display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff;background:var(--texto-2);
+  }
+  .chip-info{min-width:0;line-height:1.3;}
+  .chip-info b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;}
+  .chip-info span{font-size:11px;color:var(--texto-2);}
+  .chip .quitar{background:none;border:0;color:var(--texto-2);padding:4px;border-radius:50%;line-height:0;}
+  .chip .quitar:hover{background:#E6E9EB;color:var(--adi-rojo);}
+  .acciones-lectura{display:flex;gap:10px;margin-top:24px;}
+  .btn-lin{
+    display:flex;align-items:center;gap:8px;
+    border:1px solid var(--borde);background:var(--superficie);
+    border-radius:999px;padding:8px 18px;font-size:14px;font-weight:700;
+  }
+  .btn-lin:hover{background:#F1F3F4;}
+
+  /* ===== Redacción ===== */
+  .redaccion{
+    position:fixed;right:16px;bottom:0;z-index:60;
+    width:min(560px,calc(100vw - 32px));
+    background:var(--superficie);
+    border-radius:10px 10px 0 0;
+    box-shadow:0 -2px 10px rgba(18,24,29,.12), 0 18px 40px rgba(18,24,29,.28);
+    display:flex;flex-direction:column;max-height:min(640px,90vh);
+    border:1px solid var(--borde);border-bottom:0;
+  }
+  .redaccion[hidden]{display:none;}
+  .redaccion-cab{
+    display:flex;align-items:center;gap:8px;
+    background:var(--tinta);color:#EEF2F5;
+    padding:10px 8px 10px 16px;border-radius:9px 9px 0 0;
+  }
+  .redaccion-cab h2{font-size:14px;margin:0;font-weight:700;letter-spacing:.02em;}
+  .redaccion-cab .icon-btn{color:#C6CFD6;}
+  .redaccion-cab .icon-btn:hover{background:var(--tinta-2);color:#fff;}
+  .redaccion.min .redaccion-cuerpo{display:none;}
+  .redaccion-cuerpo{display:flex;flex-direction:column;overflow:hidden;}
+  .campo{
+    display:flex;align-items:center;gap:10px;
+    border-bottom:1px solid var(--borde);padding:0 16px;
+  }
+  .campo label{font-size:13px;color:var(--texto-2);flex-shrink:0;}
+  .campo input{
+    flex:1;border:0;outline:none;padding:11px 0;font-family:inherit;font-size:14px;color:var(--texto);background:none;
+  }
+  .campo .alt{
+    background:none;border:0;font-size:13px;color:var(--texto-2);padding:4px 6px;border-radius:4px;
+  }
+  .campo .alt:hover{color:var(--adi-rojo);}
+  .campo.oculto{display:none;}
+  .editor{
+    flex:1;overflow-y:auto;padding:16px;min-height:150px;font-size:14px;outline:none;
+  }
+  .editor:empty::before{content:attr(data-ph);color:#9AA3AB;}
+  .editor p{margin:0 0 12px;}
+  .adjuntos-redaccion{padding:0 16px;}
+  .adjuntos-redaccion:not(:empty){padding-bottom:12px;}
+  .barra-envio{
+    display:flex;align-items:center;gap:6px;
+    padding:10px 12px;border-top:1px solid var(--borde);
+  }
+  .enviar{
+    display:flex;align-items:center;gap:10px;
+    background:var(--adi-rojo);color:#fff;border:0;
+    border-radius:999px;padding:10px 22px;font-weight:700;
+  }
+  .enviar:hover{background:var(--adi-rojo-osc);}
+  .herramientas{display:flex;gap:2px;margin-left:6px;}
+  .herramientas .icon-btn{padding:7px;}
+  .descartar{margin-left:auto;}
+  .aviso{
+    display:flex;gap:10px;align-items:flex-start;
+    background:#FFF7E6;border-left:4px solid #E8A317;
+    padding:10px 14px;font-size:13px;color:#6B4A00;
+  }
+  .aviso[hidden]{display:none;}
+  .aviso b{display:block;}
+
+  /* ===== Avisos flotantes ===== */
+  .toast{
+    position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120%);
+    background:var(--tinta);color:#fff;
+    padding:12px 20px;border-radius:8px;font-size:14px;
+    box-shadow:var(--sombra);z-index:80;transition:transform .25s ease;
+    display:flex;align-items:center;gap:14px;
+  }
+  .toast.visible{transform:translateX(-50%) translateY(0);}
+  .toast b{color:#7FE0A5;}
+
+  .oculto-visual{
+    position:absolute;width:1px;height:1px;overflow:hidden;
+    clip:rect(0 0 0 0);white-space:nowrap;
+  }
+
+  @media (max-width:860px){
+    .menu-btn{display:grid;}
+    .lateral{
+      position:fixed;left:0;top:64px;bottom:0;z-index:50;
+      background:var(--fondo);border-right:1px solid var(--borde);
+      transform:translateX(-100%);transition:transform .2s ease;
+    }
+    .lateral.abierto{transform:translateX(0);}
+    .agente-datos{display:none;}
+    .principal{margin:0;border-radius:0;border-left:0;border-right:0;}
+    .remitente{width:120px;}
+    .fragmento{display:none;}
+    .asunto{max-width:none;}
+    .redaccion{right:0;left:0;width:100%;border-radius:0;max-height:100vh;height:100vh;top:0;}
+    .lectura{padding:16px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;animation:none!important;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== Barra superior ===== -->
+<header class="barra">
+  <button class="menu-btn" id="menuBtn" aria-label="Abrir menú de carpetas">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+  </button>
+
+  <div class="marca">
+    <!-- Logo ADI: placa de agencia con nodo de red y ojo de vigilancia -->
+    <svg width="40" height="40" viewBox="0 0 64 64" role="img" aria-label="Logotipo de la Agencia Digital de Inteligencia">
+      <path d="M32 3 58 12v22c0 14.5-10.4 24.6-26 30C16.4 58.6 6 48.5 6 34V12L32 3Z" fill="#C81E30"/>
+      <path d="M32 8 53 15.5V34c0 12-8.6 20.6-21 25.2C19.6 54.6 11 46 11 34V15.5L32 8Z" fill="#12181D"/>
+      <circle cx="32" cy="30" r="12" fill="none" stroke="#C81E30" stroke-width="2"/>
+      <path d="M20 30h24M32 18v24" stroke="#3B4A56" stroke-width="1.5"/>
+      <circle cx="32" cy="30" r="4.5" fill="#EEF2F5"/>
+      <circle cx="32" cy="30" r="2" fill="#C81E30"/>
+      <circle cx="32" cy="18" r="2.5" fill="#EEF2F5"/>
+      <circle cx="20" cy="30" r="2.5" fill="#EEF2F5"/>
+      <circle cx="44" cy="30" r="2.5" fill="#EEF2F5"/>
+      <circle cx="32" cy="42" r="2.5" fill="#EEF2F5"/>
+      <path d="M22 48h20" stroke="#C81E30" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
+    <div class="marca-txt">
+      <b>ADI</b>
+      <span>Correo seguro</span>
+    </div>
+  </div>
+
+  <div class="buscador">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <label for="busca" class="oculto-visual">Buscar en el correo</label>
+    <input id="busca" type="search" placeholder="Buscar transmisiones, agentes o adjuntos" autocomplete="off">
+  </div>
+
+  <div class="agente">
+    <div class="agente-datos">
+      <b>Agente en formación</b>
+      <span>agente@adi.edu.uy</span>
+    </div>
+    <div class="avatar" aria-hidden="true">AD</div>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- ===== Carpetas ===== -->
+  <nav class="lateral" id="lateral" aria-label="Carpetas de correo">
+    <button class="redactar" id="btnRedactar">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      Redactar
+    </button>
+
+    <button class="carpeta" data-carpeta="recibidos" aria-current="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 13h4l2 3h4l2-3h4"/></svg>
+      Recibidos <span class="cuenta" data-cuenta="recibidos"></span>
+    </button>
+    <button class="carpeta" data-carpeta="destacados">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.5 6.3.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.4l6.3-.9Z"/></svg>
+      Destacados <span class="cuenta" data-cuenta="destacados"></span>
+    </button>
+    <button class="carpeta" data-carpeta="enviados">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-8-8 18-2-7-8-3Z"/></svg>
+      Enviados <span class="cuenta" data-cuenta="enviados"></span>
+    </button>
+    <button class="carpeta" data-carpeta="borradores">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6v18h12V7Z"/><path d="M14 3v4h4"/></svg>
+      Borradores <span class="cuenta" data-cuenta="borradores"></span>
+    </button>
+    <button class="carpeta" data-carpeta="papelera">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>
+      Papelera <span class="cuenta" data-cuenta="papelera"></span>
+    </button>
+
+    <p class="nota-lateral">
+      <b>Simulador de práctica.</b> Nada sale de esta pantalla: los mensajes y los archivos que adjuntes no se envían ni se suben a ningún lado.
+    </p>
+  </nav>
+
+  <!-- ===== Panel principal ===== -->
+  <main class="principal">
+    <div class="principal-cab" id="cabecera"></div>
+    <div id="panel" class="lista" tabindex="-1"></div>
+  </main>
+</div>
+
+<!-- ===== Ventana de redacción ===== -->
+<section class="redaccion" id="redaccion" hidden aria-label="Redactar mensaje">
+  <div class="redaccion-cab">
+    <h2 id="tituloRedaccion">Mensaje nuevo</h2>
+    <button class="icon-btn descartar" id="btnMinimizar" aria-label="Minimizar la ventana" style="margin-left:auto">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"/></svg>
+    </button>
+    <button class="icon-btn" id="btnCerrar" aria-label="Cerrar sin guardar">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+
+  <div class="redaccion-cuerpo">
+    <div class="campo">
+      <label for="para">Para</label>
+      <input id="para" type="text" autocomplete="off" placeholder="agente@adi.edu.uy">
+      <button class="alt" id="btnCc" aria-expanded="false" aria-controls="campoCc">CC / CCO</button>
+    </div>
+    <div class="campo oculto" id="campoCc">
+      <label for="cc">CC</label>
+      <input id="cc" type="text" autocomplete="off" placeholder="Quién más recibe una copia">
+    </div>
+    <div class="campo oculto" id="campoCco">
+      <label for="cco">CCO</label>
+      <input id="cco" type="text" autocomplete="off" placeholder="Copia oculta: nadie más ve esta dirección">
+    </div>
+    <div class="campo">
+      <label for="asunto">Asunto</label>
+      <input id="asunto" type="text" autocomplete="off" placeholder="De qué se trata el mensaje">
+    </div>
+
+    <div class="aviso" id="aviso" hidden role="status"></div>
+
+    <div class="editor" id="editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Cuerpo del mensaje" data-ph="Escribí tu mensaje…"></div>
+
+    <div class="adjuntos-redaccion chips" id="adjuntosRedaccion"></div>
+
+    <div class="barra-envio">
+      <button class="enviar" id="btnEnviar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-8-8 18-2-7-8-3Z"/></svg>
+        Enviar
+      </button>
+
+      <div class="herramientas">
+        <button class="icon-btn" data-formato="bold" aria-label="Negrita" title="Negrita">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/></svg>
+        </button>
+        <button class="icon-btn" data-formato="italic" aria-label="Cursiva" title="Cursiva">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M14 5h5M9 19h5M14.5 5 10 19"/></svg>
+        </button>
+        <button class="icon-btn" data-formato="insertUnorderedList" aria-label="Lista con viñetas" title="Lista">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></svg>
+        </button>
+
+        <button class="icon-btn" id="btnAdjuntar" aria-label="Adjuntar un archivo de tu equipo" title="Adjuntar archivo">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.5 12.5 21a5 5 0 0 1-7-7l8.5-8.5a3.5 3.5 0 0 1 5 5L10.5 19a2 2 0 0 1-3-3l8-8"/></svg>
+        </button>
+        <input type="file" id="fileInput" multiple class="oculto-visual" aria-hidden="true" tabindex="-1">
+
+        <button class="icon-btn" id="btnArchivoADI" aria-label="Adjuntar un archivo del expediente de la ADI" title="Archivos de la ADI">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h6l2 2h10v10H3z"/><path d="M3 7V5h6l2 2"/></svg>
+        </button>
+      </div>
+
+      <button class="icon-btn descartar" id="btnDescartar" aria-label="Descartar el borrador" title="Descartar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>
+      </button>
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ========= Datos ========= */
+  const YO = { nombre:"Agente en formación", email:"agente@adi.edu.uy" };
+
+  const ARCHIVOS_ADI = [
+    { nombre:"planos_prototipo_v3.pdf", tam:842000 },
+    { nombre:"informe_mision_5.docx", tam:64000 },
+    { nombre:"registro_de_pistas.xlsx", tam:31000 },
+    { nombre:"foto_evidencia_01.jpg", tam:1250000 },
+    { nombre:"audio_intercepcion.mp3", tam:2300000 }
+  ];
+
+  const h = (n) => n * 3600000;
+  const ahora = Date.now();
+
+  let idSiguiente = 100;
+  const correos = [
+    {
+      id: 1, carpeta:"recibidos", leido:false, destacado:true, etiqueta:"Misión 5",
+      de:{ nombre:"Dirección de la ADI", email:"direccion@adi.edu.uy" },
+      para:"agente@adi.edu.uy",
+      asunto:"Etapa 5: Puentes de comunicación — tu primera transmisión",
+      fecha: ahora - h(1),
+      cuerpo:`<p>Agente:</p>
+        <p>La central necesita que aprendas a comunicarte por correo antes de la próxima operación. Un mensaje mal escrito puede arruinar una misión entera.</p>
+        <p>Tu tarea: escribile a <b>central@adi.edu.uy</b> un mensaje que cumpla estas cuatro condiciones.</p>
+        <ul>
+          <li>Un asunto claro que se entienda sin abrir el mensaje.</li>
+          <li>Un saludo inicial y una despedida con tu nombre.</li>
+          <li>El pedido concreto en dos o tres oraciones.</li>
+          <li>El informe de la misión como archivo adjunto.</li>
+        </ul>
+        <p>Buena suerte.</p>
+        <p>— Dirección de la ADI</p>`,
+      adjuntos:[{ nombre:"instructivo_etapa_5.pdf", tam:186000 }]
+    },
+    {
+      id: 2, carpeta:"recibidos", leido:false, destacado:false, etiqueta:"Revisar",
+      de:{ nombre:"Agente Petrone", email:"m.petrone@adi.edu.uy" },
+      para:"agente@adi.edu.uy",
+      asunto:"HOLA MANDAME ESO",
+      fecha: ahora - h(4),
+      cuerpo:`<p>HOLA COMO VA MIRA NECESITO ESO QUE TE PEDI AYER ASI LO MANDO RAPIDO PORQUE ME LO ESTAN PIDIENDO DE ARRIBA Y NO SE DONDE QUEDO ASI QUE FIJATE Y MANDAMELO PORFA GRACIAS!!!!!!!</p>`,
+      adjuntos:[]
+    },
+    {
+      id: 3, carpeta:"recibidos", leido:false, destacado:false, etiqueta:"¡Cuidado!", alerta:true,
+      de:{ nombre:"PREMIOS ADI OFICIAL", email:"premios-adi@correo-seguro-adi.info" },
+      para:"agente@adi.edu.uy",
+      asunto:"FELICITACIONES ganaste una tablet!! reclamar antes de 24 hs",
+      fecha: ahora - h(9),
+      cuerpo:`<p>Estimado usuario, fuiste seleccionado como GANADOR de una tablet de última generación por ser agente destacado del mes.</p>
+        <p>Para recibir tu premio ingresá tu contraseña de la ADI y el número de cédula en el archivo adjunto y respondé este correo antes de que se venza el plazo.</p>
+        <p>Atte, el equipo de premios.</p>`,
+      adjuntos:[{ nombre:"formulario_premio.exe", tam:5400000 }]
+    },
+    {
+      id: 4, carpeta:"recibidos", leido:true, destacado:false,
+      de:{ nombre:"Central de Archivos", email:"central@adi.edu.uy" },
+      para:"agente@adi.edu.uy",
+      asunto:"Copia de los planos del prototipo",
+      fecha: ahora - h(28),
+      cuerpo:`<p>Hola:</p>
+        <p>Te paso los planos que pediste para la Etapa 2. Están en PDF para que se vean igual en cualquier computadora.</p>
+        <p>Si necesitás otra versión, avisame antes del viernes.</p>
+        <p>Saludos,<br>Central de Archivos</p>`,
+      adjuntos:[{ nombre:"planos_prototipo_v3.pdf", tam:842000 }, { nombre:"medidas.xlsx", tam:24000 }]
+    },
+    {
+      id: 5, carpeta:"borradores", leido:true, destacado:false,
+      de:YO, para:"central@adi.edu.uy",
+      asunto:"",
+      fecha: ahora - h(2),
+      cuerpo:`<p>hola queria pedirte</p>`,
+      adjuntos:[]
+    }
+  ];
+
+  /* ========= Utilidades ========= */
+  const $ = (s, c=document) => c.querySelector(s);
+  const $$ = (s, c=document) => Array.from(c.querySelectorAll(s));
+
+  const escapar = (t) => { const d = document.createElement("div"); d.textContent = t ?? ""; return d.innerHTML; };
+
+  const peso = (b) => b >= 1048576 ? (b/1048576).toFixed(1).replace(".",",") + " MB"
+                    : b >= 1024 ? Math.round(b/1024) + " KB" : b + " B";
+
+  const ext = (n) => (n.split(".").pop() || "?").toUpperCase().slice(0,4);
+
+  const COLOR_EXT = { PDF:"#C81E30", DOCX:"#2A5DB0", DOC:"#2A5DB0", XLSX:"#1E7B45", XLS:"#1E7B45",
+    PPTX:"#C1571C", JPG:"#6B4FA8", JPEG:"#6B4FA8", PNG:"#6B4FA8", GIF:"#6B4FA8",
+    MP3:"#0E7C86", WAV:"#0E7C86", MP4:"#0E7C86", ZIP:"#5B636B", EXE:"#9A5A00" };
+
+  const colorExt = (n) => COLOR_EXT[ext(n)] || "#5B636B";
+
+  const fechaCorta = (ts) => {
+    const d = new Date(ts), hoy = new Date();
+    return d.toDateString() === hoy.toDateString()
+      ? d.toLocaleTimeString("es-UY",{hour:"2-digit",minute:"2-digit"})
+      : d.toLocaleDateString("es-UY",{day:"numeric",month:"short"});
+  };
+  const fechaLarga = (ts) => new Date(ts).toLocaleString("es-UY",
+    {weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
+
+  const soloTexto = (html) => { const d = document.createElement("div"); d.innerHTML = html; return d.textContent.replace(/\s+/g," ").trim(); };
+
+  const iniciales = (n) => n.split(" ").filter(Boolean).slice(0,2).map(p => p[0]).join("").toUpperCase();
+
+  const NOMBRES_CARPETA = { recibidos:"Recibidos", destacados:"Destacados", enviados:"Enviados", borradores:"Borradores", papelera:"Papelera" };
+
+  /* ========= Estado ========= */
+  let carpetaActual = "recibidos";
+  let abierto = null;
+  let busqueda = "";
+  let adjuntosRedaccion = [];
+  let borradorId = null;
+
+  const enCarpeta = (c) => c === "destacados"
+    ? correos.filter(m => m.destacado && m.carpeta !== "papelera")
+    : correos.filter(m => m.carpeta === c);
+
+  const filtrados = () => {
+    const q = busqueda.toLowerCase().trim();
+    let l = enCarpeta(carpetaActual);
+    if (q) l = l.filter(m =>
+      (m.asunto + " " + m.de.nombre + " " + m.de.email + " " + soloTexto(m.cuerpo) + " " +
+       m.adjuntos.map(a => a.nombre).join(" ")).toLowerCase().includes(q));
+    return l.sort((a,b) => b.fecha - a.fecha);
+  };
+
+  /* ========= Render ========= */
+  const panel = $("#panel"), cabecera = $("#cabecera");
+
+  function contadores(){
+    $$("[data-cuenta]").forEach(el => {
+      const c = el.dataset.cuenta;
+      const n = c === "recibidos" ? enCarpeta("recibidos").filter(m => !m.leido).length : enCarpeta(c).length;
+      el.textContent = n ? n : "";
+    });
+  }
+
+  function chipHTML(a, i, borrable){
+    return `<div class="chip">
+      <span class="ext" style="background:${colorExt(a.nombre)}" aria-hidden="true">${escapar(ext(a.nombre))}</span>
+      <span class="chip-info"><b>${escapar(a.nombre)}</b><span>${peso(a.tam)}</span></span>
+      ${borrable ? `<button class="quitar" data-quitar="${i}" aria-label="Quitar ${escapar(a.nombre)}">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>` : ""}
+    </div>`;
+  }
+
+  function pintarLista(){
+    const l = filtrados();
+    cabecera.innerHTML = `<span class="titulo-carpeta">${NOMBRES_CARPETA[carpetaActual]}</span>
+      <span class="contador">${l.length} ${l.length === 1 ? "mensaje" : "mensajes"}</span>`;
+
+    panel.className = "lista";
+    if (!l.length){
+      panel.innerHTML = `<div class="vacio"><b>${busqueda ? "Sin resultados" : "Carpeta vacía"}</b>
+        ${busqueda ? "Probá con otra palabra, con el nombre de un agente o con el nombre de un archivo."
+                   : "Cuando llegue o envíes un mensaje, va a aparecer acá."}</div>`;
+      return;
+    }
+    panel.innerHTML = l.map(m => {
+      const quien = (m.carpeta === "enviados" || m.carpeta === "borradores")
+        ? "Para: " + (m.para || "(sin destinatario)") : m.de.nombre;
+      return `<article class="fila ${m.leido ? "leido" : "no-leido"}" data-id="${m.id}" tabindex="0" role="button">
+        <button class="estrella" data-estrella="${m.id}" aria-pressed="${m.destacado}" aria-label="Destacar mensaje">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="${m.destacado ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.7 5.5 6.3.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.4l6.3-.9Z"/></svg>
+        </button>
+        <span class="remitente">${escapar(quien)}</span>
+        <span class="fila-texto">
+          ${m.etiqueta ? `<span class="etiqueta ${m.alerta ? "alerta" : ""}">${escapar(m.etiqueta)}</span>` : ""}
+          <span class="asunto">${escapar(m.asunto || "(sin asunto)")}</span>
+          <span class="fragmento">${escapar(soloTexto(m.cuerpo).slice(0,120))}</span>
+        </span>
+        <span class="fila-meta">
+          ${m.adjuntos.length ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" role="img" aria-label="Tiene ${m.adjuntos.length} adjunto(s)"><path d="M21 12.5 12.5 21a5 5 0 0 1-7-7l8.5-8.5a3.5 3.5 0 0 1 5 5L10.5 19a2 2 0 0 1-3-3l8-8"/></svg>` : ""}
+          <span class="fecha">${fechaCorta(m.fecha)}</span>
+        </span>
+      </article>`;
+    }).join("");
+    contadores();
+  }
+
+  function pintarLectura(m){
+    cabecera.innerHTML = `<button class="icon-btn" id="btnVolver" aria-label="Volver a la lista">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>
+      </button>
+      <span class="titulo-carpeta">${NOMBRES_CARPETA[carpetaActual]}</span>
+      <button class="icon-btn" id="btnBorrar" aria-label="Mover a la papelera" style="margin-left:auto">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>
+      </button>`;
+
+    panel.className = "lectura";
+    panel.innerHTML = `
+      <h1>${escapar(m.asunto || "(sin asunto)")}</h1>
+      <div class="lectura-cab">
+        <div class="avatar-l" aria-hidden="true" style="background:${m.alerta ? "#9A5A00" : "#12181D"}">${escapar(iniciales(m.de.nombre))}</div>
+        <div class="lectura-de">
+          <b>${escapar(m.de.nombre)}</b> <span>&lt;${escapar(m.de.email)}&gt;</span><br>
+          <span>para ${escapar(m.para || "—")}</span>
+        </div>
+        <span class="lectura-fecha">${fechaLarga(m.fecha)}</span>
+      </div>
+      <div class="cuerpo">${m.cuerpo}</div>
+      ${m.adjuntos.length ? `<div class="adjuntos-lectura">
+        <h2>${m.adjuntos.length} ${m.adjuntos.length === 1 ? "archivo adjunto" : "archivos adjuntos"}</h2>
+        <div class="chips">${m.adjuntos.map((a,i) => chipHTML(a,i,false)).join("")}</div>
+      </div>` : ""}
+      <div class="acciones-lectura">
+        <button class="btn-lin" id="btnResponder">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17 4 12l5-5"/><path d="M4 12h11a5 5 0 0 1 5 5v2"/></svg>
+          Responder
+        </button>
+        <button class="btn-lin" id="btnReenviar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 17 5-5-5-5"/><path d="M20 12H9a5 5 0 0 0-5 5v2"/></svg>
+          Reenviar
+        </button>
+      </div>`;
+    panel.focus();
+
+    $("#btnVolver").onclick = () => { abierto = null; pintarLista(); };
+    $("#btnBorrar").onclick = () => {
+      m.carpeta = "papelera"; m.destacado = false; abierto = null;
+      pintarLista(); avisar("Mensaje movido a la papelera");
+    };
+    $("#btnResponder").onclick = () => abrirRedaccion({
+      para: m.de.email,
+      asunto: m.asunto.startsWith("Re:") ? m.asunto : "Re: " + m.asunto,
+      cuerpo: `<p></p><p>—</p><p>El ${fechaLarga(m.fecha)}, ${escapar(m.de.nombre)} escribió:</p><blockquote style="border-left:3px solid #DADCE0;margin:0;padding-left:14px;color:#5B636B">${m.cuerpo}</blockquote>`,
+      titulo: "Responder"
+    });
+    $("#btnReenviar").onclick = () => abrirRedaccion({
+      para: "",
+      asunto: m.asunto.startsWith("RV:") ? m.asunto : "RV: " + m.asunto,
+      cuerpo: `<p></p><p>—</p><p>Mensaje reenviado de ${escapar(m.de.nombre)} &lt;${escapar(m.de.email)}&gt;:</p>${m.cuerpo}`,
+      adjuntos: m.adjuntos.map(a => ({...a})),
+      titulo: "Reenviar"
+    });
+  }
+
+  function abrir(id){
+    const m = correos.find(x => x.id === id);
+    if (!m) return;
+    if (m.carpeta === "borradores"){
+      borradorId = m.id;
+      abrirRedaccion({ para:m.para, asunto:m.asunto, cuerpo:m.cuerpo, adjuntos:m.adjuntos.map(a=>({...a})), titulo:"Borrador" });
+      return;
+    }
+    m.leido = true; abierto = m.id; pintarLectura(m);
+  }
+
+  /* ========= Navegación ========= */
+  $$(".carpeta").forEach(b => b.onclick = () => {
+    carpetaActual = b.dataset.carpeta; abierto = null;
+    $$(".carpeta").forEach(x => x.setAttribute("aria-current", x === b));
+    $("#lateral").classList.remove("abierto");
+    pintarLista();
+  });
+
+  $("#menuBtn").onclick = () => $("#lateral").classList.toggle("abierto");
+
+  $("#busca").addEventListener("input", e => { busqueda = e.target.value; abierto = null; pintarLista(); });
+
+  panel.addEventListener("click", e => {
+    const est = e.target.closest("[data-estrella]");
+    if (est){
+      e.stopPropagation();
+      const m = correos.find(x => x.id === +est.dataset.estrella);
+      m.destacado = !m.destacado; pintarLista(); return;
+    }
+    const fila = e.target.closest(".fila");
+    if (fila) abrir(+fila.dataset.id);
+  });
+
+  panel.addEventListener("keydown", e => {
+    const fila = e.target.closest(".fila");
+    if (fila && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); abrir(+fila.dataset.id); }
+  });
+
+  /* ========= Redacción ========= */
+  const redaccion = $("#redaccion"), editor = $("#editor"), aviso = $("#aviso");
+
+  function pintarAdjuntos(){
+    $("#adjuntosRedaccion").innerHTML = adjuntosRedaccion.map((a,i) => chipHTML(a,i,true)).join("");
+  }
+
+  $("#adjuntosRedaccion").addEventListener("click", e => {
+    const b = e.target.closest("[data-quitar]");
+    if (!b) return;
+    adjuntosRedaccion.splice(+b.dataset.quitar, 1);
+    pintarAdjuntos();
+  });
+
+  function abrirRedaccion({ para="", asunto="", cuerpo="<p></p>", adjuntos=[], titulo="Mensaje nuevo" } = {}){
+    $("#tituloRedaccion").textContent = titulo;
+    $("#para").value = para; $("#asunto").value = asunto; $("#cc").value = ""; $("#cco").value = "";
+    editor.innerHTML = cuerpo;
+    adjuntosRedaccion = adjuntos; pintarAdjuntos();
+    aviso.hidden = true;
+    redaccion.hidden = false; redaccion.classList.remove("min");
+    (para ? editor : $("#para")).focus();
+  }
+
+  function cerrarRedaccion(){
+    redaccion.hidden = true; adjuntosRedaccion = []; borradorId = null;
+  }
+
+  $("#btnRedactar").onclick = () => { borradorId = null; abrirRedaccion(); };
+  $("#btnMinimizar").onclick = () => redaccion.classList.toggle("min");
+
+  $("#btnCerrar").onclick = () => {
+    const hay = $("#para").value || $("#asunto").value || soloTexto(editor.innerHTML) || adjuntosRedaccion.length;
+    if (hay) guardarBorrador("Borrador guardado");
+    cerrarRedaccion(); pintarLista();
+  };
+
+  $("#btnDescartar").onclick = () => {
+    if (borradorId){ const m = correos.find(x => x.id === borradorId); if (m) m.carpeta = "papelera"; }
+    cerrarRedaccion(); pintarLista(); avisar("Borrador descartado");
+  };
+
+  function guardarBorrador(msj){
+    const datos = {
+      carpeta:"borradores", leido:true, destacado:false, de:YO,
+      para:$("#para").value.trim(), asunto:$("#asunto").value.trim(),
+      cuerpo:editor.innerHTML, fecha:Date.now(), adjuntos:adjuntosRedaccion.map(a=>({...a}))
+    };
+    const ex = correos.find(x => x.id === borradorId);
+    if (ex) Object.assign(ex, datos); else correos.push({ id: idSiguiente++, ...datos });
+    if (msj) avisar(msj);
+  }
+
+  $("#btnCc").onclick = (e) => {
+    const mostrar = $("#campoCc").classList.contains("oculto");
+    $("#campoCc").classList.toggle("oculto", !mostrar);
+    $("#campoCco").classList.toggle("oculto", !mostrar);
+    e.currentTarget.setAttribute("aria-expanded", mostrar);
+    if (mostrar) $("#cc").focus();
+  };
+
+  $$("[data-formato]").forEach(b => b.addEventListener("mousedown", e => {
+    e.preventDefault(); document.execCommand(b.dataset.formato, false, null); editor.focus();
+  }));
+
+  /* Adjuntar desde el equipo (simulado: solo se leen nombre y tamaño) */
+  $("#btnAdjuntar").onclick = () => $("#fileInput").click();
+  $("#fileInput").addEventListener("change", e => {
+    Array.from(e.target.files).forEach(f => adjuntosRedaccion.push({ nombre:f.name, tam:f.size }));
+    e.target.value = "";
+    pintarAdjuntos();
+    avisar("Archivo adjuntado (no se sube a ningún lado)");
+  });
+
+  /* Adjuntar desde el expediente ficticio de la ADI */
+  $("#btnArchivoADI").onclick = () => {
+    const libres = ARCHIVOS_ADI.filter(a => !adjuntosRedaccion.some(x => x.nombre === a.nombre));
+    if (!libres.length){ avisar("Ya adjuntaste todos los archivos del expediente"); return; }
+    adjuntosRedaccion.push({ ...libres[0] });
+    pintarAdjuntos();
+    avisar("Adjuntaste " + libres[0].nombre);
+  };
+
+  /* Envío con verificación previa */
+  let insistir = false;
+
+  $("#btnEnviar").onclick = () => {
+    const para = $("#para").value.trim();
+    const asunto = $("#asunto").value.trim();
+    const texto = soloTexto(editor.innerHTML);
+    const faltas = [];
+
+    if (!para) faltas.push("Falta el destinatario.");
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(para.split(",")[0].trim()))
+      faltas.push("La dirección de correo no tiene el formato nombre@dominio.");
+    if (!asunto) faltas.push("El mensaje no tiene asunto.");
+    if (!texto) faltas.push("El cuerpo está vacío.");
+    if (/adjunt|te paso|te env[ií]o|archivo/i.test(texto) && !adjuntosRedaccion.length)
+      faltas.push("Mencionás un archivo, pero no adjuntaste ninguno.");
+
+    if (faltas.length && !insistir){
+      aviso.hidden = false;
+      aviso.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex-shrink:0;margin-top:2px" aria-hidden="true"><path d="M12 9v5M12 17.5v.01"/><path d="M10.3 4.3 2.7 17.5A2 2 0 0 0 4.4 20.5h15.2a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0Z"/></svg>
+        <span><b>Revisá antes de enviar</b>${faltas.map(f => escapar(f)).join(" ")} Si querés enviarlo igual, tocá Enviar de nuevo.</span>`;
+      insistir = true;
+      return;
+    }
+
+    correos.push({
+      id: idSiguiente++, carpeta:"enviados", leido:true, destacado:false,
+      de:YO, para: para || "(sin destinatario)", asunto, cuerpo: editor.innerHTML,
+      fecha: Date.now(), adjuntos: adjuntosRedaccion.map(a => ({...a}))
+    });
+    if (borradorId){
+      const i = correos.findIndex(x => x.id === borradorId);
+      if (i > -1) correos.splice(i,1);
+    }
+    insistir = false;
+    cerrarRedaccion();
+    carpetaActual = "enviados"; abierto = null;
+    $$(".carpeta").forEach(x => x.setAttribute("aria-current", x.dataset.carpeta === "enviados"));
+    pintarLista();
+    avisar("<b>Transmisión enviada.</b> Quedó guardada en Enviados.", true);
+  };
+
+  ["#para","#asunto"].forEach(s => $(s).addEventListener("input", () => { insistir = false; aviso.hidden = true; }));
+  editor.addEventListener("input", () => { insistir = false; aviso.hidden = true; });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !redaccion.hidden) $("#btnCerrar").click();
+  });
+
+  /* ========= Aviso flotante ========= */
+  let temporizador;
+  function avisar(msj, html=false){
+    const t = $("#toast");
+    t[html ? "innerHTML" : "textContent"] = msj;
+    t.classList.add("visible");
+    clearTimeout(temporizador);
+    temporizador = setTimeout(() => t.classList.remove("visible"), 3200);
+  }
+
+  /* ========= Arranque ========= */
+  pintarLista();
+})();
+</script>
+</body>
+</html>
